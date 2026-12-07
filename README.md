@@ -60,8 +60,8 @@ $email = Notideus::emails()->send([
 ]);
 ```
 
-`events()`, `contacts()`, `unsubscribe()`, `plans()`, `webhooks()` and
-`inbound()` work the same way.
+`events()`, `contacts()`, `lists()`, `segments()`, `broadcasts()`,
+`unsubscribe()`, `plans()`, `webhooks()` and `inbound()` work the same way.
 Params and responses use snake_case exactly like the API — see the
 [API reference](https://notideus.io/docs) and the `notideus/notideus-php`
 README for the full resource surface.
@@ -78,6 +78,61 @@ $result = Notideus::events()->send([
 ```
 
 The API accepts the event for asynchronous dispatch; it does not mean the email was delivered. Replaying an `idempotency_key` returns the same event with `created: false` and never creates a duplicate run.
+
+### Lists, segments and broadcasts
+
+Lists and segments need the `contacts:read` / `contacts:write` scopes;
+broadcasts need `broadcasts:read`, `broadcasts:write` and `broadcasts:send`.
+
+```php
+use Notideus\Laravel\Facades\Notideus;
+use Notideus\NotideusException;
+
+// A list, filled from your users: bulk upserts up to 1000 contacts per call,
+// and its list_ids only adds memberships
+$beta = Notideus::lists()->create(['name' => 'Beta testers']);
+User::where('beta', true)->chunk(1000, function ($users) use ($beta) {
+    Notideus::contacts()->bulk($users->map(fn (User $user) => [
+        'email' => $user->email,
+        'list_ids' => [$beta['id']],
+    ])->values()->all());
+});
+
+// A live, rule-based segment
+$pro = Notideus::segments()->create([
+    'name' => 'Pro beta testers',
+    'conditions' => [
+        ['field' => 'lists', 'operator' => 'contains', 'value' => $beta['id']],
+        ['field' => 'properties.plan', 'operator' => 'equals', 'value' => 'pro'],
+    ],
+]);
+
+// A broadcast to it, sent now (or ->schedule($id, now()->addDay()))
+$broadcast = Notideus::broadcasts()->create([
+    'subject' => 'Your new dashboard is ready',
+    'from' => 'Acme <news@acme.com>',
+    // The content must contain {{unsubscribe_url}}: write @{{unsubscribe_url}} in a
+    // Blade view so Blade leaves it for Notideus to fill in.
+    'html' => view('emails.dashboard')->render(),
+    'segment_ids' => [$pro['id']],
+]);
+
+try {
+    Notideus::broadcasts()->send($broadcast['id']);
+} catch (NotideusException $e) {
+    if ($e->getErrorCode() !== 'broadcast_not_ready') {
+        throw $e;
+    }
+    // e.g. ['no_audience', 'sender_domain_unverified', 'missing_unsubscribe_link']
+    logger()->warning('broadcast not ready', ['issues' => $e->getIssues()]);
+}
+
+$stats = Notideus::broadcasts()->stats($broadcast['id']);
+```
+
+`schedule()` accepts an RFC 3339 string or any `DateTimeInterface`, so
+Carbon instances work as they are. See the `notideus/notideus-php` README for
+every method.
 
 ## Mail
 
