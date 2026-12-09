@@ -1,7 +1,7 @@
 {
     "name": "notideus/laravel-notideus",
     "description": "Laravel integration for the Notideus email API — mailer, notifications, and SDK client",
-    "version": "2.1.0",
+    "version": "2.2.0",
     "type": "library",
     "license": "MIT",
     "keywords": ["notideus", "laravel", "email", "transactional email", "mailer", "notifications", "sdk"],
