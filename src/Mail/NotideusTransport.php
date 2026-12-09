@@ -54,8 +54,44 @@ final class NotideusTransport extends AbstractTransport
         if ($replyTo !== []) {
             $params['reply_to'] = $replyTo[0]->getAddress();
         }
+        if (($attachments = $this->attachments($email)) !== []) {
+            $params['attachments'] = $attachments;
+        }
 
         $this->notideus->emails()->send($params);
+    }
+
+    /**
+     * Maps the email's file attachments to the API's `attachments` array.
+     * Inline parts (embedded `cid:` images) are skipped: the API only
+     * accepts regular attachments.
+     *
+     * @return list<array{filename: string, content: string, content_type?: string}>
+     */
+    private function attachments(Email $email): array
+    {
+        $attachments = [];
+        foreach ($email->getAttachments() as $part) {
+            if ($part->getDisposition() === 'inline') {
+                continue;
+            }
+
+            $attachment = [
+                'filename' => $part->getFilename() ?? '',
+                // getBody() is the raw bytes; bodyToString() would already be
+                // MIME transfer-encoded.
+                'content' => base64_encode($part->getBody()),
+            ];
+            // DataPart falls back to application/octet-stream when no type is
+            // known; omit it so the API derives the type from the extension.
+            $contentType = $part->getMediaType() . '/' . $part->getMediaSubtype();
+            if ($contentType !== 'application/octet-stream') {
+                $attachment['content_type'] = $contentType;
+            }
+            $attachments[] = $attachment;
+        }
+
+        return $attachments;
     }
 
     public function __toString(): string

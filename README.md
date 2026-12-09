@@ -153,9 +153,27 @@ MAIL_MAILER=notideus
 
 Every `Mail::send()`, Mailable, and `mail`-channeled notification now goes
 through the API. The transport maps the message's from, to, subject and HTML
-(plus the text alternative and reply-to when set) onto `POST /v1/emails`, and
-derives an `idempotency_key` from the content so a retried send never
-double-sends.
+(plus the text alternative, reply-to and attachments when set) onto
+`POST /v1/emails`, and derives an `idempotency_key` from the content so a
+retried send never double-sends.
+
+**Attachments:** files added with `attach()`, `attachData()` or a Mailable's
+`attachments()` are sent base64-encoded in the `attachments` field — at most
+10 per email, 10 MiB in total. A generic `application/octet-stream` type is
+left out so the API derives it from the filename extension. Inline images
+(`embed()` / `embedData()`) are not supported by the API and are skipped.
+A rejected file throws the PHP SDK's `NotideusException`, whose
+`getErrorCode()` says why (`blocked_type`, `too_large`, …).
+
+```php
+Mail::send([], [], function ($message) {
+    $message->to('jane@example.com')
+        ->from('noreply@acme.com', 'Acme Inc')
+        ->subject('Your invoice')
+        ->html('<p>Your invoice is attached.</p>')
+        ->attach(storage_path('invoices/facture.pdf'), ['mime' => 'application/pdf']);
+});
+```
 
 **Tracking:** the Laravel mailer rides `POST /v1/emails`; pass per-message
 tracking by configuring the underlying `notideus/notideus-php` client when
