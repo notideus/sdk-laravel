@@ -1,7 +1,7 @@
 # laravel-notideus
 
-Official Laravel integration for the [Notideus](https://notideus.io) email
-API. MIT licensed.
+Official Laravel integration for the [Notideus](https://notideus.io) email and
+WhatsApp API. MIT licensed.
 
 Bridges the [`notideus/notideus-php`](https://github.com/notideus/sdk-php) SDK
 into Laravel: a configurable `NotideusClient` singleton, a `Notideus` facade,
@@ -61,7 +61,8 @@ $email = Notideus::emails()->send([
 ```
 
 `events()`, `contacts()`, `lists()`, `segments()`, `broadcasts()`,
-`unsubscribe()`, `plans()`, `webhooks()` and `inbound()` work the same way.
+`unsubscribe()`, `plans()`, `webhooks()`, `inbound()` and `whatsapp()` work the
+same way.
 Params and responses use snake_case exactly like the API — see the
 [API reference](https://notideus.io/docs) and the `notideus/notideus-php`
 README for the full resource surface.
@@ -133,6 +134,46 @@ $stats = Notideus::broadcasts()->stats($broadcast['id']);
 `schedule()` accepts an RFC 3339 string or any `DateTimeInterface`, so
 Carbon instances work as they are. See the `notideus/notideus-php` README for
 every method.
+
+### WhatsApp
+
+Messages go one at a time from a WhatsApp number connected to your workspace.
+The key needs the `whatsapp:send` scope, and `whatsapp:read` to open the files
+customers send.
+
+```php
+Notideus::whatsapp()->messages()->send([
+    'to' => $order->phone,
+    'template' => [
+        'name' => 'order_shipped',
+        'language' => 'en',
+        'variables' => ['order_number' => (string) $order->number],
+        // For this message only, instead of the template's own document:
+        'media' => ['url' => $order->invoice_url, 'filename' => "Invoice {$order->number}.pdf"],
+    ],
+    'idempotency_key' => "order-{$order->number}-shipped",
+]);
+
+// Within 24 hours of the person's last message:
+Notideus::whatsapp()->messages()->send([
+    'to' => $order->phone,
+    'text' => 'When do you want your order?',
+    'buttons' => ['Today', 'Tomorrow'],
+]);
+
+// What each campaign brings in; a reference is recorded only once
+Notideus::whatsapp()->sales()->record([
+    'to' => $order->phone,
+    'amount' => $order->total,
+    'currency' => 'EUR',
+    'reference' => (string) $order->number,
+    'sold_at' => $order->created_at,
+]);
+```
+
+Images, videos, sounds, stickers, locations and contacts go the same way, and
+`messages()` also has `get()`, `react()` and `file()`: see the
+`notideus/notideus-php` README.
 
 ## Mail
 

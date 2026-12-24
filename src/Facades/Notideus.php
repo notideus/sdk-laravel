@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static \Notideus\Resources\PlansResource plans()
  * @method static \Notideus\Resources\WebhooksResource webhooks()
  * @method static \Notideus\Resources\InboundResource inbound()
+ * @method static \Notideus\Resources\WhatsAppResource whatsapp()
  *
  * @see \Notideus\NotideusClient
  */

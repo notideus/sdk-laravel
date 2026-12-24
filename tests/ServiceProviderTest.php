@@ -27,6 +27,21 @@ final class ServiceProviderTest extends TestCase
         self::assertInstanceOf(NotideusClient::class, Notideus::getFacadeRoot());
     }
 
+    public function testFacadeDocumentsEveryResourceOfTheClient(): void
+    {
+        $facade = (string) (new \ReflectionClass(Notideus::class))->getDocComment();
+        foreach ((new \ReflectionClass(NotideusClient::class))->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+            if ($method->isConstructor()) {
+                continue;
+            }
+            self::assertStringContainsString(
+                sprintf('@method static \\%s %s()', $method->getReturnType(), $method->getName()),
+                $facade,
+            );
+        }
+        self::assertInstanceOf(\Notideus\Resources\WhatsAppResource::class, Notideus::whatsapp());
+    }
+
     public function testConfigIsMergedWithDefaults(): void
     {
         self::assertSame('https://api.notideus.io', config('notideus.base_url'));
