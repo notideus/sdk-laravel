@@ -1,14 +1,14 @@
 {
     "name": "notideus/laravel-notideus",
-    "description": "Laravel integration for the Notideus email API — mailer, notifications, and SDK client",
+    "description": "Laravel integration for the Notideus email and WhatsApp API — mailer, notifications, and SDK client",
     "version": "2.2.0",
     "type": "library",
     "license": "MIT",
-    "keywords": ["notideus", "laravel", "email", "transactional email", "mailer", "notifications", "sdk"],
+    "keywords": ["notideus", "laravel", "email", "transactional email", "mailer", "notifications", "whatsapp", "sdk"],
     "require": {
         "php": ">=8.2",
         "illuminate/support": "^10.0|^11.0|^12.0",
-        "notideus/notideus-php": "^2.1"
+        "notideus/notideus-php": "^2.3"
     },
     "require-dev": {
         "orchestra/testbench": "^8.0|^9.0|^10.0",
